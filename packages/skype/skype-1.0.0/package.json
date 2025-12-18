@@ -1,0 +1,26 @@
+{
+  "name": "skype",
+  "version": "1.0.0",
+  "description": "skype is a popular software package",
+  "category": "utility",
+  "author": "skype Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "skype": "bin/skype"
+  },
+  "scripts": {
+    "install": "echo 'skype v1.0.0 installed successfully'",
+    "test": "echo 'skype v1.0.0 test passed'"
+  },
+  "keywords": ["skype", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

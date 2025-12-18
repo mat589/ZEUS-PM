@@ -1,0 +1,24 @@
+{
+  "name": "matin",
+  "version": "v1",
+  "description": "Matin Project Version 1 - Basic template with essential features",
+  "type": "project",
+  "author": "Zeus PM Team",
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "start": "echo 'matin vv1 started successfully'",
+    "dev": "echo 'matin vv1 development mode'",
+    "build": "echo 'matin vv1 build completed'"
+  },
+  "keywords": ["matin", "project", "template"],
+  "ZeusMetadata": {
+    "projectType": "application",
+    "releaseDate": "2023-12-01",
+    "features": [
+      "Ready to use",
+      "Customizable",
+      "Production ready"
+    ]
+  }
+}

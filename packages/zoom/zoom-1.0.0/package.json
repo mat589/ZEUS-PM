@@ -1,0 +1,26 @@
+{
+  "name": "zoom",
+  "version": "1.0.0",
+  "description": "zoom is a popular software package",
+  "category": "utility",
+  "author": "zoom Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "zoom": "bin/zoom"
+  },
+  "scripts": {
+    "install": "echo 'zoom v1.0.0 installed successfully'",
+    "test": "echo 'zoom v1.0.0 test passed'"
+  },
+  "keywords": ["zoom", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

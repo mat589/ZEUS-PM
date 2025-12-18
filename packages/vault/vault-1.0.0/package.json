@@ -1,0 +1,26 @@
+{
+  "name": "vault",
+  "version": "1.0.0",
+  "description": "vault is a popular software package",
+  "category": "utility",
+  "author": "vault Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "vault": "bin/vault"
+  },
+  "scripts": {
+    "install": "echo 'vault v1.0.0 installed successfully'",
+    "test": "echo 'vault v1.0.0 test passed'"
+  },
+  "keywords": ["vault", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

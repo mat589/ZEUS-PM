@@ -1,0 +1,26 @@
+{
+  "name": "curl",
+  "version": "1.0.0",
+  "description": "curl is a popular software package",
+  "category": "utility",
+  "author": "curl Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "curl": "bin/curl"
+  },
+  "scripts": {
+    "install": "echo 'curl v1.0.0 installed successfully'",
+    "test": "echo 'curl v1.0.0 test passed'"
+  },
+  "keywords": ["curl", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

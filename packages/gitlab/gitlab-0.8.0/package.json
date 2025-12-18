@@ -1,0 +1,26 @@
+{
+  "name": "gitlab",
+  "version": "0.8.0",
+  "description": "gitlab is a popular software package",
+  "category": "utility",
+  "author": "gitlab Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "gitlab": "bin/gitlab"
+  },
+  "scripts": {
+    "install": "echo 'gitlab v0.8.0 installed successfully'",
+    "test": "echo 'gitlab v0.8.0 test passed'"
+  },
+  "keywords": ["gitlab", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

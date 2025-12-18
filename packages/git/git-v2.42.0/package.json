@@ -1,0 +1,32 @@
+{
+  "name": "git",
+  "version": "2.42.0",
+  "description": "Git is a free and open source distributed version control system",
+  "category": "version-control",
+  "author": "Git Community",
+  "license": "GPL-2.0",
+  "homepage": "https://git-scm.com/",
+  "repository": {
+    "type": "git",
+    "url": "git://github.com/git/git.git"
+  },
+  "dependencies": {},
+  "bin": {
+    "git": "bin/git"
+  },
+  "scripts": {
+    "install": "echo 'Git v2.42.0 installed successfully'",
+    "test": "echo 'Git v2.42.0 test passed'"
+  },
+  "keywords": ["git", "version-control", "dvcs"],
+  "ZeusMetadata": {
+    "latest": true,
+    "releaseDate": "2023-08-15",
+    "changelog": [
+      "Improved performance for large repositories",
+      "Enhanced git status output",
+      "Better handling of submodules",
+      "Security improvements"
+    ]
+  }
+}

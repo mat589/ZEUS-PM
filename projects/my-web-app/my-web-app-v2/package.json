@@ -1,0 +1,24 @@
+{
+  "name": "my-web-app",
+  "version": "v2",
+  "description": "My Web App Version 2 - Web app with modern framework integration",
+  "type": "project",
+  "author": "Zeus PM Team",
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "start": "echo 'my-web-app vv2 started successfully'",
+    "dev": "echo 'my-web-app vv2 development mode'",
+    "build": "echo 'my-web-app vv2 build completed'"
+  },
+  "keywords": ["my-web-app", "project", "template"],
+  "ZeusMetadata": {
+    "projectType": "application",
+    "releaseDate": "2023-12-01",
+    "features": [
+      "Ready to use",
+      "Customizable",
+      "Production ready"
+    ]
+  }
+}

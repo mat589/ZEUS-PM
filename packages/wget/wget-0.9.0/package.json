@@ -1,0 +1,26 @@
+{
+  "name": "wget",
+  "version": "0.9.0",
+  "description": "wget is a popular software package",
+  "category": "utility",
+  "author": "wget Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "wget": "bin/wget"
+  },
+  "scripts": {
+    "install": "echo 'wget v0.9.0 installed successfully'",
+    "test": "echo 'wget v0.9.0 test passed'"
+  },
+  "keywords": ["wget", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

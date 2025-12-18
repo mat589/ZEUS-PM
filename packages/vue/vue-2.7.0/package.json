@@ -1,0 +1,26 @@
+{
+  "name": "vue",
+  "version": "2.7.0",
+  "description": "Vue.js is a progressive framework for building user interfaces",
+  "category": "frontend",
+  "author": "vue Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "vue": "bin/vue"
+  },
+  "scripts": {
+    "install": "echo 'vue v2.7.0 installed successfully'",
+    "test": "echo 'vue v2.7.0 test passed'"
+  },
+  "keywords": ["vue", "frontend"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

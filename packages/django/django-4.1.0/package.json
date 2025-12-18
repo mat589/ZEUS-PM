@@ -1,0 +1,26 @@
+{
+  "name": "django",
+  "version": "4.1.0",
+  "description": "Django is a high-level Python Web framework that encourages rapid development",
+  "category": "backend",
+  "author": "django Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "django": "bin/django"
+  },
+  "scripts": {
+    "install": "echo 'django v4.1.0 installed successfully'",
+    "test": "echo 'django v4.1.0 test passed'"
+  },
+  "keywords": ["django", "backend"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

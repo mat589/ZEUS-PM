@@ -1,0 +1,40 @@
+{
+  "name": "zeus-pm",
+  "version": "1.0.0",
+  "description": "Complete Zeus Package & Project Manager with versioned structure",
+  "main": "dist/index.js",
+  "bin": {
+    "zeus": "dist/cli/index.js",
+    "zeus-pm": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli/index.ts",
+    "start": "node dist/cli/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "package-manager",
+    "project-manager",
+    "version-control",
+    "cli",
+    "zeus"
+  ],
+  "author": "Zeus PM Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/inquirer": "^9.0.9",
+    "@types/node": "^20.19.27",
+    "@types/semver": "^7.7.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "chalk": "^5.0.0",
+    "commander": "^11.0.0",
+    "fs-extra": "^11.0.0",
+    "inquirer": "^9.0.0",
+    "semver": "^7.5.0"
+  }
+}

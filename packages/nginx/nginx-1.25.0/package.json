@@ -1,0 +1,26 @@
+{
+  "name": "nginx",
+  "version": "1.25.0",
+  "description": "NGINX is a free, open-source, high-performance HTTP server",
+  "category": "web-server",
+  "author": "nginx Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "nginx": "bin/nginx"
+  },
+  "scripts": {
+    "install": "echo 'nginx v1.25.0 installed successfully'",
+    "test": "echo 'nginx v1.25.0 test passed'"
+  },
+  "keywords": ["nginx", "web-server"],
+  "ZeusMetadata": {
+    "latest": true,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

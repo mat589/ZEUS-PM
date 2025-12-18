@@ -1,0 +1,26 @@
+{
+  "name": "kubernetes",
+  "version": "1.28.0",
+  "description": "Kubernetes is an open-source system for automating deployment, scaling, and management of containerized applications",
+  "category": "orchestration",
+  "author": "kubernetes Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "kubernetes": "bin/kubernetes"
+  },
+  "scripts": {
+    "install": "echo 'kubernetes v1.28.0 installed successfully'",
+    "test": "echo 'kubernetes v1.28.0 test passed'"
+  },
+  "keywords": ["kubernetes", "orchestration"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

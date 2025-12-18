@@ -1,0 +1,26 @@
+{
+  "name": "whatsapp",
+  "version": "0.8.0",
+  "description": "whatsapp is a popular software package",
+  "category": "utility",
+  "author": "whatsapp Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "whatsapp": "bin/whatsapp"
+  },
+  "scripts": {
+    "install": "echo 'whatsapp v0.8.0 installed successfully'",
+    "test": "echo 'whatsapp v0.8.0 test passed'"
+  },
+  "keywords": ["whatsapp", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

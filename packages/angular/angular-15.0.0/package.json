@@ -1,0 +1,26 @@
+{
+  "name": "angular",
+  "version": "15.0.0",
+  "description": "Angular is a platform for building mobile and desktop web applications",
+  "category": "frontend",
+  "author": "angular Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "angular": "bin/angular"
+  },
+  "scripts": {
+    "install": "echo 'angular v15.0.0 installed successfully'",
+    "test": "echo 'angular v15.0.0 test passed'"
+  },
+  "keywords": ["angular", "frontend"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

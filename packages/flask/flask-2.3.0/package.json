@@ -1,0 +1,26 @@
+{
+  "name": "flask",
+  "version": "2.3.0",
+  "description": "Flask is a lightweight WSGI web application framework",
+  "category": "backend",
+  "author": "flask Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "flask": "bin/flask"
+  },
+  "scripts": {
+    "install": "echo 'flask v2.3.0 installed successfully'",
+    "test": "echo 'flask v2.3.0 test passed'"
+  },
+  "keywords": ["flask", "backend"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

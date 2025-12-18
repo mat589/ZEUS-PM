@@ -1,0 +1,26 @@
+{
+  "name": "rabbitmq",
+  "version": "0.8.0",
+  "description": "rabbitmq is a popular software package",
+  "category": "utility",
+  "author": "rabbitmq Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "rabbitmq": "bin/rabbitmq"
+  },
+  "scripts": {
+    "install": "echo 'rabbitmq v0.8.0 installed successfully'",
+    "test": "echo 'rabbitmq v0.8.0 test passed'"
+  },
+  "keywords": ["rabbitmq", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

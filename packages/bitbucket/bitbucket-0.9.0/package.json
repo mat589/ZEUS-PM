@@ -1,0 +1,26 @@
+{
+  "name": "bitbucket",
+  "version": "0.9.0",
+  "description": "bitbucket is a popular software package",
+  "category": "utility",
+  "author": "bitbucket Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "bitbucket": "bin/bitbucket"
+  },
+  "scripts": {
+    "install": "echo 'bitbucket v0.9.0 installed successfully'",
+    "test": "echo 'bitbucket v0.9.0 test passed'"
+  },
+  "keywords": ["bitbucket", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

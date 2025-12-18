@@ -1,0 +1,26 @@
+{
+  "name": "jira",
+  "version": "0.9.0",
+  "description": "jira is a popular software package",
+  "category": "utility",
+  "author": "jira Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "jira": "bin/jira"
+  },
+  "scripts": {
+    "install": "echo 'jira v0.9.0 installed successfully'",
+    "test": "echo 'jira v0.9.0 test passed'"
+  },
+  "keywords": ["jira", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

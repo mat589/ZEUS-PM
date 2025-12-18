@@ -1,0 +1,26 @@
+{
+  "name": "confluence",
+  "version": "0.8.0",
+  "description": "confluence is a popular software package",
+  "category": "utility",
+  "author": "confluence Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "confluence": "bin/confluence"
+  },
+  "scripts": {
+    "install": "echo 'confluence v0.8.0 installed successfully'",
+    "test": "echo 'confluence v0.8.0 test passed'"
+  },
+  "keywords": ["confluence", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "github",
+  "version": "0.9.0",
+  "description": "github is a popular software package",
+  "category": "utility",
+  "author": "github Community",
+  "license": "MIT",
+  "dependencies": {},
+  "bin": {
+    "github": "bin/github"
+  },
+  "scripts": {
+    "install": "echo 'github v0.9.0 installed successfully'",
+    "test": "echo 'github v0.9.0 test passed'"
+  },
+  "keywords": ["github", "utility"],
+  "ZeusMetadata": {
+    "latest": false,
+    "releaseDate": "2023-12-01",
+    "changelog": [
+      "Performance improvements",
+      "Bug fixes",
+      "New features"
+    ]
+  }
+}
