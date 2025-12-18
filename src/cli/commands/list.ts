@@ -1,8 +1,7 @@
 import * as path from 'path';
-import * as fs from 'fs-extra';
 import chalk from 'chalk';
 import { VersionParser } from '../../utils/version-parser';
-import { FileManager } from '../../utils/file-manager';
+import { GitHub, GitHubContent } from '../../utils/github';
 
 interface PackageInfo {
   name: string;
@@ -14,13 +13,6 @@ interface PackageInfo {
 
 export async function listCommand(packageName?: string): Promise<void> {
   try {
-    const packagesDir = path.join(process.cwd(), 'packages');
-    
-    if (!await FileManager.exists(packagesDir)) {
-      console.log(chalk.yellow('⚠️  Packages directory not found. No packages available.'));
-      return;
-    }
-
     if (packageName) {
       // List versions for specific package
       await listPackageVersions(packageName);
@@ -34,63 +26,96 @@ export async function listCommand(packageName?: string): Promise<void> {
 }
 
 async function listAllPackages(): Promise<void> {
-  const packagesDir = path.join(process.cwd(), 'packages');
-  const packageDirs = await fs.readdir(packagesDir);
+  console.log(chalk.cyan('🔄 Fetching packages from GitHub...'));
   
-  const packageInfos: PackageInfo[] = [];
-  
-  for (const packageDir of packageDirs) {
-    const packagePath = path.join(packagesDir, packageDir);
-    const stat = await fs.stat(packagePath);
+  try {
+    // Use recursive tree fetch to avoid N+1 requests
+    const tree = await GitHub.fetchTreeRecursive();
     
-    if (stat.isDirectory()) {
-      const packageInfo = await getPackageInfo(packageDir);
-      if (packageInfo) {
-        packageInfos.push(packageInfo);
-      }
+    // Map to store package info: name -> versions[]
+    const packageVersions = new Map<string, Set<string>>();
+    
+    // Parse tree
+    for (const item of tree.tree) {
+        if (!item.path.startsWith('packages/')) continue;
+        
+        const parts = item.path.split('/');
+        // We expect: packages/packageName/versionFolder
+        // If it's a directory (tree) and depth is 3 (packages, pkg, ver)
+        if (parts.length === 3 && item.type === 'tree') {
+            const pkgName = parts[1];
+            const verFolder = parts[2];
+            
+            const version = VersionParser.extractVersionFromFolder(verFolder, pkgName);
+            if (version && VersionParser.isValidVersion(version)) {
+                if (!packageVersions.has(pkgName)) {
+                    packageVersions.set(pkgName, new Set());
+                }
+                packageVersions.get(pkgName)!.add(version);
+            }
+        }
     }
-  }
-
-  // Sort packages alphabetically
-  packageInfos.sort((a, b) => a.name.localeCompare(b.name));
-
-  console.log(chalk.cyan('\n📦 Available Packages (50+ libraries):\n'));
-  
-  if (packageInfos.length === 0) {
-    console.log(chalk.yellow('No packages found.'));
-    return;
-  }
-
-  packageInfos.forEach((pkg, index) => {
-    const number = chalk.gray(`${index + 1}.`);
-    const name = chalk.cyan(pkg.name);
-    const versions = chalk.yellow(`${pkg.versions.length} versions`);
-    const category = chalk.gray(`(${pkg.category})`);
     
-    console.log(`${number} ${name} ${versions} ${category}`);
+    const packageInfos: PackageInfo[] = [];
     
-    // Show latest version
-    console.log(`    Latest: ${chalk.green(pkg.latest)}`);
-    console.log();
-  });
+    for (const [name, versionsSet] of packageVersions.entries()) {
+        const versions = Array.from(versionsSet);
+        if (versions.length === 0) continue;
+        
+        const sortedVersions = VersionParser.sortVersions(versions);
+        const latest = sortedVersions[0];
+        
+        packageInfos.push({
+            name,
+            description: 'Package', // Cannot fetch description efficiently without more requests
+            category: 'general',
+            versions: sortedVersions,
+            latest
+        });
+    }
 
-  console.log(chalk.gray(`Total: ${packageInfos.length} packages`));
-  console.log(chalk.gray('Use "zeus list <package-name>" to see specific versions.\n'));
+    // Sort packages alphabetically
+    packageInfos.sort((a, b) => a.name.localeCompare(b.name));
+
+    console.log(chalk.cyan(`\n📦 Available Packages (${packageInfos.length} libraries):\n`));
+    
+    if (packageInfos.length === 0) {
+      console.log(chalk.yellow('No packages found.'));
+      return;
+    }
+
+    packageInfos.forEach((pkg, index) => {
+      const number = chalk.gray(`${index + 1}.`);
+      const name = chalk.cyan(pkg.name);
+      const versions = chalk.yellow(`${pkg.versions.length} versions`);
+      const category = chalk.gray(`(${pkg.category})`);
+      
+      console.log(`${number} ${name} ${versions} ${category}`);
+      
+      // Show latest version
+      console.log(`    Latest: ${chalk.green(pkg.latest)}`);
+      console.log();
+    });
+
+    console.log(chalk.gray(`Total: ${packageInfos.length} packages`));
+    console.log(chalk.gray('Use "zeus list <package-name>" to see specific versions.\n'));
+
+  } catch (error) {
+      console.error(chalk.red("Failed to fetch packages from GitHub."));
+      console.error(error);
+      throw error;
+  }
 }
 
 async function listPackageVersions(packageName: string): Promise<void> {
-  const packageDir = path.join(process.cwd(), 'packages', packageName);
+  console.log(chalk.cyan(`🔄 Fetching versions for ${packageName}...`));
   
-  if (!await FileManager.exists(packageDir)) {
+  const packageInfo = await getPackageInfo(packageName);
+  
+  if (!packageInfo) {
     console.log(chalk.red(`❌ Package '${packageName}' not found.`));
     console.log(chalk.yellow('\nAvailable packages:'));
     await listAllPackages();
-    return;
-  }
-
-  const packageInfo = await getPackageInfo(packageName);
-  if (!packageInfo) {
-    console.log(chalk.red(`❌ Could not load package info for '${packageName}'.`));
     return;
   }
 
@@ -119,41 +144,29 @@ async function listPackageVersions(packageName: string): Promise<void> {
 
 async function getPackageInfo(packageName: string): Promise<PackageInfo | null> {
   try {
-    const packageDir = path.join(process.cwd(), 'packages', packageName);
-    const versionDirs = await fs.readdir(packageDir);
+    // Use fetchTreeRecursive to save API calls
+    const tree = await GitHub.fetchTreeRecursive();
     
     const versions: string[] = [];
     let description = 'Package';
     let category = 'general';
     let latest = '';
     
-    for (const versionDir of versionDirs) {
-      const versionPath = path.join(packageDir, versionDir);
-      const stat = await fs.stat(versionPath);
-      
-      if (stat.isDirectory()) {
-        const version = VersionParser.extractVersionFromFolder(versionDir, packageName);
-        if (version && VersionParser.isValidVersion(version)) {
-          versions.push(version);
-        }
+    // Filter tree for this package
+    const prefix = `packages/${packageName}/`;
+    
+    for (const item of tree.tree) {
+        if (!item.path.startsWith(prefix)) continue;
         
-        // Load package info from latest version
-        if (!latest || VersionParser.isNewerVersion(latest, version || '')) {
-          latest = version || '';
-          
-          // Try to read package.json for more info
-          const packageJsonPath = path.join(versionPath, 'package.json');
-          if (await FileManager.exists(packageJsonPath)) {
-            try {
-              const packageJson = await FileManager.readJSON(packageJsonPath);
-              description = packageJson.description || description;
-              category = packageJson.category || category;
-            } catch (error) {
-              // Use defaults
+        const parts = item.path.split('/');
+        // packages/pkg/verFolder
+        if (parts.length === 3 && item.type === 'tree') {
+            const verFolder = parts[2];
+            const version = VersionParser.extractVersionFromFolder(verFolder, packageName);
+            if (version && VersionParser.isValidVersion(version)) {
+                versions.push(version);
             }
-          }
         }
-      }
     }
 
     if (versions.length === 0) {
@@ -162,16 +175,17 @@ async function getPackageInfo(packageName: string): Promise<PackageInfo | null> 
 
     // Sort versions (latest first)
     const sortedVersions = VersionParser.sortVersions(versions);
+    latest = sortedVersions[0];
     
     return {
       name: packageName,
       description,
       category,
       versions: sortedVersions,
-      latest: sortedVersions[0] || latest
+      latest
     };
   } catch (error) {
-    console.error(`Error loading package info for ${packageName}:`, error);
+    // If 404, it means package doesn't exist
     return null;
   }
 }

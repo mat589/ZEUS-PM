@@ -11,10 +11,27 @@ export interface VersionInfo {
 export class VersionParser {
   static extractVersionFromFolder(folderName: string, packageName: string): string | null {
     // Match patterns like "git-v2.42.0", "react-v18.2.0", etc.
-    const pattern = new RegExp(`${packageName}-v(.+)`, 'i');
-    const match = folderName.match(pattern);
+    // Also "vim-0.8.0" (without v)
+    
+    // First try with explicit -v
+    // Escape packageName not strictly necessary for simple names but good practice if names have special chars
+    // But assuming simple names for now.
+    
+    // Case 1: packageName-v1.0.0
+    let pattern = new RegExp(`^${packageName}-v(.+)$`, 'i');
+    let match = folderName.match(pattern);
     
     if (match && match[1]) {
+      return match[1];
+    }
+    
+    // Case 2: packageName-1.0.0
+    pattern = new RegExp(`^${packageName}-(.+)$`, 'i');
+    match = folderName.match(pattern);
+    
+    if (match && match[1]) {
+      // Check if the captured part looks like a version to avoid matching "project-docs" as version "docs"
+      // Although isValidVersion later checks this, we want to be reasonably sure.
       return match[1];
     }
     
@@ -23,31 +40,43 @@ export class VersionParser {
 
   static parseVersionString(version: string): semver.SemVer | null {
     try {
-      return semver.parse(version);
+      return semver.parse(version) || semver.coerce(version);
     } catch (error) {
       return null;
     }
   }
 
   static compareVersions(v1: string, v2: string): number {
-    return semver.compare(v1, v2);
+    const sv1 = this.parseVersionString(v1);
+    const sv2 = this.parseVersionString(v2);
+    if (!sv1 || !sv2) {
+        // Fallback to string comparison if not valid semver
+        return v1.localeCompare(v2);
+    }
+    return semver.compare(sv1, sv2);
   }
 
   static sortVersions(versions: string[], ascending: boolean = false): string[] {
-    const sorted = versions.sort((a, b) => semver.compare(a, b));
+    const sorted = versions.sort((a, b) => this.compareVersions(a, b));
     return ascending ? sorted : sorted.reverse();
   }
 
   static isValidVersion(version: string): boolean {
-    return semver.valid(version) !== null;
+    return this.parseVersionString(version) !== null;
   }
 
   static isNewerVersion(current: string, candidate: string): boolean {
-    return semver.gt(candidate, current);
+    const currentVer = this.parseVersionString(current);
+    const candidateVer = this.parseVersionString(candidate);
+    if (!currentVer || !candidateVer) return false;
+    return semver.gt(candidateVer, currentVer);
   }
 
   static isOlderVersion(current: string, candidate: string): boolean {
-    return semver.lt(candidate, current);
+    const currentVer = this.parseVersionString(current);
+    const candidateVer = this.parseVersionString(candidate);
+    if (!currentVer || !candidateVer) return false;
+    return semver.lt(candidateVer, currentVer);
   }
 
   static formatVersionInfo(folderName: string, packageName: string): VersionInfo | null {
@@ -77,7 +106,7 @@ export class VersionParser {
     }
 
     return versions.reduce((latest, current) => {
-      return semver.gt(current, latest) ? current : latest;
+      return this.isNewerVersion(latest, current) ? current : latest;
     });
   }
 

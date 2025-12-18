@@ -5,6 +5,7 @@ import { VersionParser } from '../../utils/version-parser';
 import { FileManager } from '../../utils/file-manager';
 import { MetadataTracker } from '../../utils/metadata-tracker';
 import { PathValidator } from '../../utils/path-validator';
+import { GitHub } from '../../utils/github';
 
 interface ProjectInstallOptions {
   path?: string;
@@ -14,19 +15,14 @@ export async function project_installCommand(projectName: string, options: Proje
   try {
     console.log(chalk.cyan(`\n📁 Installing project: ${projectName}`));
     
-    // Check if project exists
-    const projectDir = path.join(process.cwd(), 'projects', projectName);
-    if (!await FileManager.exists(projectDir)) {
-      console.log(chalk.red(`❌ Project '${projectName}' not found.`));
-      console.log(chalk.yellow('\nAvailable projects:'));
-      await listAvailableProjects();
-      return;
-    }
+    console.log(chalk.cyan('🔄 Checking project availability on GitHub...'));
 
     // Get available versions
     const availableVersions = await getProjectVersions(projectName);
     if (availableVersions.length === 0) {
-      console.log(chalk.red(`❌ No versions found for project '${projectName}'.`));
+      console.log(chalk.red(`❌ Project '${projectName}' not found on GitHub.`));
+      console.log(chalk.yellow('\nAvailable projects:'));
+      await listAvailableProjects();
       return;
     }
 
@@ -77,33 +73,24 @@ export async function project_installCommand(projectName: string, options: Proje
 
 async function listAvailableProjects(): Promise<void> {
   try {
-    const projectsDir = path.join(process.cwd(), 'projects');
-    const fs = require('fs-extra');
+    const tree = await GitHub.fetchTreeRecursive();
+    const projects = new Set<string>();
     
-    if (!await FileManager.exists(projectsDir)) {
-      console.log(chalk.yellow('No projects directory found.'));
-      return;
+    for (const item of tree.tree) {
+        if (!item.path.startsWith('projects/')) continue;
+        const parts = item.path.split('/');
+        if (parts.length >= 2) {
+            projects.add(parts[1]);
+        }
     }
 
-    const projectDirs = await fs.readdir(projectsDir);
-    const projects: string[] = [];
-
-    for (const projectName of projectDirs) {
-      const projectPath = path.join(projectsDir, projectName);
-      const stat = await fs.stat(projectPath);
-      
-      if (stat.isDirectory()) {
-        projects.push(projectName);
-      }
-    }
-
-    projects.sort();
+    const sortedProjects = Array.from(projects).sort();
     
-    projects.forEach((project, index) => {
+    sortedProjects.forEach((project, index) => {
       console.log(`  ${index + 1}. ${chalk.cyan(project)}`);
     });
 
-    console.log(chalk.gray(`\nTotal: ${projects.length} projects`));
+    console.log(chalk.gray(`\nTotal: ${sortedProjects.length} projects`));
   } catch (error) {
     console.error(`Error listing projects:`, error);
   }
@@ -111,25 +98,24 @@ async function listAvailableProjects(): Promise<void> {
 
 async function getProjectVersions(projectName: string): Promise<Array<{version: string, fullName: string}>> {
   try {
-    const projectDir = path.join(process.cwd(), 'projects', projectName);
-    const fs = require('fs-extra');
-    const dirs = await fs.readdir(projectDir);
+    const tree = await GitHub.fetchTreeRecursive();
     
     const versions: Array<{version: string, fullName: string}> = [];
+    const prefix = `projects/${projectName}/`;
     
-    for (const dir of dirs) {
-      const dirPath = path.join(projectDir, dir);
-      const stat = await fs.stat(dirPath);
-      
-      if (stat.isDirectory()) {
-        const version = VersionParser.extractVersionFromFolder(dir, projectName);
-        if (version && VersionParser.isValidVersion(version)) {
-          versions.push({
-            version,
-            fullName: `${projectName}-${version}`
-          });
+    for (const item of tree.tree) {
+        if (!item.path.startsWith(prefix)) continue;
+        const parts = item.path.split('/');
+        if (parts.length === 3 && item.type === 'tree') {
+            const verFolder = parts[2];
+            const version = VersionParser.extractVersionFromFolder(verFolder, projectName);
+            if (version && VersionParser.isValidVersion(version)) {
+                versions.push({
+                    version,
+                    fullName: verFolder
+                });
+            }
         }
-      }
     }
 
     // Sort versions (latest first)
@@ -137,27 +123,35 @@ async function getProjectVersions(projectName: string): Promise<Array<{version: 
     
     return versions;
   } catch (error) {
-    console.error(`Error getting project versions:`, error);
+    // console.error(`Error getting project versions:`, error);
     return [];
   }
 }
 
 async function installProjectVersion(projectName: string, version: string, installPath: string): Promise<void> {
   try {
-    const sourceDir = path.join(process.cwd(), 'projects', projectName, `${projectName}-${version}`);
-    const finalInstallPath = path.join(installPath, `${projectName}-${version}`);
+    const versions = await getProjectVersions(projectName);
+    const targetVer = versions.find(v => v.version === version);
+    if (!targetVer) {
+        throw new Error(`Version ${version} not found`);
+    }
+
+    const remotePath = `projects/${projectName}/${targetVer.fullName}`;
+    const finalInstallPath = path.join(installPath, targetVer.fullName); // Append version folder to path
     
     // Ensure installation directory exists
     await FileManager.ensureDir(path.dirname(finalInstallPath));
     
-    // Copy project files
-    await FileManager.copyDir(sourceDir, finalInstallPath);
+    console.log(chalk.cyan(`⬇️  Downloading from GitHub (${remotePath})...`));
+    
+    // Download project files
+    await GitHub.downloadPackage(remotePath, finalInstallPath);
     
     // Track installation
     const installedItem = {
       name: projectName,
       version,
-      fullName: `${projectName}-${version}`,
+      fullName: targetVer.fullName,
       installedPath: finalInstallPath,
       installationDate: new Date().toISOString(),
       type: 'project' as const
@@ -165,7 +159,7 @@ async function installProjectVersion(projectName: string, version: string, insta
     
     await MetadataTracker.trackInstallation(installedItem);
     
-    console.log(chalk.green(`\n✅ ${projectName}-${version} installed to ${finalInstallPath}`));
+    console.log(chalk.green(`\n✅ ${targetVer.fullName} installed to ${finalInstallPath}`));
     console.log(chalk.cyan(`\n🎉 Installation completed successfully!`));
     console.log(chalk.yellow(`\nNext steps:`));
     console.log(`  cd ${finalInstallPath}`);

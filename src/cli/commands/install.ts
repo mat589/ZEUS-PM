@@ -4,6 +4,7 @@ import inquirer from 'inquirer';
 import { VersionParser } from '../../utils/version-parser';
 import { FileManager } from '../../utils/file-manager';
 import { MetadataTracker } from '../../utils/metadata-tracker';
+import { GitHub } from '../../utils/github';
 
 interface InstallOptions {
   force?: boolean;
@@ -17,18 +18,12 @@ export async function installCommand(packageName: string, version?: string, opti
       console.log(chalk.gray(`Version: ${version}`));
     }
 
-    // Check if package exists
-    const packageDir = path.join(process.cwd(), 'packages', packageName);
-    if (!await FileManager.exists(packageDir)) {
-      console.log(chalk.red(`❌ Package '${packageName}' not found.`));
-      console.log(chalk.yellow('\nAvailable packages:'));
-      return;
-    }
+    console.log(chalk.cyan('🔄 Checking package availability on GitHub...'));
 
-    // Get available versions
+    // Get available versions from GitHub
     const availableVersions = await getPackageVersions(packageName);
     if (availableVersions.length === 0) {
-      console.log(chalk.red(`❌ No versions found for package '${packageName}'.`));
+      console.log(chalk.red(`❌ Package '${packageName}' not found on GitHub.`));
       return;
     }
 
@@ -69,8 +64,18 @@ export async function installCommand(packageName: string, version?: string, opti
       }
     }
 
+    // Ask for installation path
+    const { installPath } = await inquirer.prompt([
+      {
+        type: 'input',
+        name: 'installPath',
+        message: 'Where do you want to install this package?',
+        default: path.join(process.cwd(), 'installed', packageName)
+      }
+    ]);
+
     // Install the package
-    await installPackageVersion(packageName, targetVersion);
+    await installPackageVersion(packageName, targetVersion, installPath);
 
   } catch (error) {
     console.error(chalk.red(`❌ Error installing package: ${error}`));
@@ -79,50 +84,75 @@ export async function installCommand(packageName: string, version?: string, opti
 
 async function getPackageVersions(packageName: string): Promise<string[]> {
   try {
-    const packageDir = path.join(process.cwd(), 'packages', packageName);
-    const versionDirs = await FileManager.ensureDir(packageDir);
-    const fs = require('fs-extra');
-    const dirs = await fs.readdir(packageDir);
+    const tree = await GitHub.fetchTreeRecursive();
     
     const versions: string[] = [];
+    const prefix = `packages/${packageName}/`;
     
-    for (const dir of dirs) {
-      const dirPath = path.join(packageDir, dir);
-      const stat = await fs.stat(dirPath);
-      
-      if (stat.isDirectory()) {
-        const version = VersionParser.extractVersionFromFolder(dir, packageName);
-        if (version && VersionParser.isValidVersion(version)) {
-          versions.push(version);
+    for (const item of tree.tree) {
+        if (!item.path.startsWith(prefix)) continue;
+        
+        const parts = item.path.split('/');
+        // packages/pkg/verFolder
+        if (parts.length === 3 && item.type === 'tree') {
+            const verFolder = parts[2];
+            const version = VersionParser.extractVersionFromFolder(verFolder, packageName);
+            if (version && VersionParser.isValidVersion(version)) {
+                versions.push(version);
+            }
         }
-      }
     }
 
     // Sort versions (latest first)
     return VersionParser.sortVersions(versions);
   } catch (error) {
-    console.error(`Error getting package versions:`, error);
+    console.error(`Error getting package versions from GitHub:`, error);
     return [];
   }
 }
 
-async function installPackageVersion(packageName: string, version: string): Promise<void> {
+async function installPackageVersion(packageName: string, version: string, installPath: string): Promise<void> {
   try {
-    const sourceDir = path.join(process.cwd(), 'packages', packageName, `${packageName}-v${version}`);
-    const installDir = path.join(process.cwd(), 'installed', packageName);
+    // We need to match the folder name in GitHub exactly
+    const tree = await GitHub.fetchTreeRecursive();
+    
+    const prefix = `packages/${packageName}/`;
+    let targetDirName = '';
+
+    for (const item of tree.tree) {
+        if (!item.path.startsWith(prefix)) continue;
+        
+        const parts = item.path.split('/');
+        if (parts.length === 3 && item.type === 'tree') {
+            const verFolder = parts[2];
+            const v = VersionParser.extractVersionFromFolder(verFolder, packageName);
+            if (v === version) {
+                targetDirName = verFolder;
+                break;
+            }
+        }
+    }
+
+    if (!targetDirName) {
+        throw new Error(`Could not find folder for version ${version}`);
+    }
+
+    const remotePath = `packages/${packageName}/${targetDirName}`;
     
     // Create installation directory
-    await FileManager.ensureDir(installDir);
+    await FileManager.ensureDir(installPath);
     
-    // Copy package files
-    await FileManager.copyDir(sourceDir, installDir);
+    console.log(chalk.cyan(`⬇️  Downloading from GitHub (${remotePath})...`));
+
+    // Download package files
+    await GitHub.downloadPackage(remotePath, installPath);
     
     // Track installation
     const installedItem = {
       name: packageName,
       version,
-      fullName: `${packageName}-v${version}`,
-      installedPath: installDir,
+      fullName: targetDirName,
+      installedPath: installPath,
       installationDate: new Date().toISOString(),
       type: 'package' as const
     };
@@ -130,8 +160,8 @@ async function installPackageVersion(packageName: string, version: string): Prom
     await MetadataTracker.trackInstallation(installedItem);
     
     console.log(chalk.green(`\n✅ Successfully installed ${packageName} v${version}`));
-    console.log(chalk.gray(`Installed to: ${installDir}`));
-    console.log(chalk.yellow(`\nUsage: cd ${installDir} && ${packageName} --help`));
+    console.log(chalk.gray(`Installed to: ${installPath}`));
+    console.log(chalk.yellow(`\nUsage: cd ${installPath} && ${packageName} --help`));
     
   } catch (error) {
     console.error(chalk.red(`❌ Failed to install package: ${error}`));

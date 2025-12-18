@@ -1,7 +1,7 @@
 import * as path from 'path';
 import chalk from 'chalk';
 import { VersionParser } from '../../utils/version-parser';
-import { FileManager } from '../../utils/file-manager';
+import { GitHub } from '../../utils/github';
 
 interface ProjectInfo {
   name: string;
@@ -12,13 +12,6 @@ interface ProjectInfo {
 
 export async function projectListCommand(projectName?: string): Promise<void> {
   try {
-    const projectsDir = path.join(process.cwd(), 'projects');
-    
-    if (!await FileManager.exists(projectsDir)) {
-      console.log(chalk.yellow('⚠️  Projects directory not found. No projects available.'));
-      return;
-    }
-
     if (projectName) {
       // List versions for specific project
       await listProjectVersions(projectName);
@@ -32,63 +25,95 @@ export async function projectListCommand(projectName?: string): Promise<void> {
 }
 
 async function listAllProjects(): Promise<void> {
-  const projectsDir = path.join(process.cwd(), 'projects');
-  const fs = require('fs-extra');
-  const projectDirs = await fs.readdir(projectsDir);
-  
-  const projectInfos: ProjectInfo[] = [];
-  
-  for (const projectDir of projectDirs) {
-    const projectPath = path.join(projectsDir, projectDir);
-    const stat = await fs.stat(projectPath);
+  console.log(chalk.cyan('🔄 Fetching projects from GitHub...'));
+
+  try {
+    const tree = await GitHub.fetchTreeRecursive();
     
-    if (stat.isDirectory()) {
-      const projectInfo = await getProjectInfo(projectDir);
-      if (projectInfo) {
-        projectInfos.push(projectInfo);
-      }
+    // Map: projectName -> Set of {version, fullName}
+    const projectVersions = new Map<string, Array<{version: string, fullName: string}>>();
+
+    // Parse tree
+    for (const item of tree.tree) {
+        if (!item.path.startsWith('projects/')) continue;
+        
+        const parts = item.path.split('/');
+        // We expect: projects/projectName/versionFolder
+        if (parts.length === 3 && item.type === 'tree') {
+            const projName = parts[1];
+            const verFolder = parts[2]; // e.g. matin-v1
+            
+            const version = VersionParser.extractVersionFromFolder(verFolder, projName);
+            if (version && VersionParser.isValidVersion(version)) {
+                if (!projectVersions.has(projName)) {
+                    projectVersions.set(projName, []);
+                }
+                projectVersions.get(projName)!.push({
+                    version,
+                    fullName: verFolder
+                });
+            }
+        }
     }
-  }
-
-  // Sort projects alphabetically
-  projectInfos.sort((a, b) => a.name.localeCompare(b.name));
-
-  console.log(chalk.cyan('\n📁 Available Projects:\n'));
-  
-  if (projectInfos.length === 0) {
-    console.log(chalk.yellow('No projects found.'));
-    return;
-  }
-
-  projectInfos.forEach((project, index) => {
-    const number = chalk.gray(`${index + 1}.`);
-    const name = chalk.cyan(project.name);
-    const versions = chalk.yellow(`${project.versions.length} versions`);
     
-    console.log(`${number} ${name} ${versions}`);
-    
-    // Show latest version
-    console.log(`    Latest: ${chalk.green(project.latest)}`);
-    console.log();
-  });
+    const projectInfos: ProjectInfo[] = [];
 
-  console.log(chalk.gray(`Total: ${projectInfos.length} projects`));
-  console.log(chalk.gray('Use "zeus project list <project-name>" to see specific versions.\n'));
+    for (const [name, versions] of projectVersions.entries()) {
+        if (versions.length === 0) continue;
+        
+        // Sort versions
+        versions.sort((a, b) => VersionParser.compareVersions(b.version, a.version));
+        const latest = versions[0].fullName;
+        
+        projectInfos.push({
+            name,
+            description: 'Project template',
+            versions,
+            latest
+        });
+    }
+
+    // Sort projects alphabetically
+    projectInfos.sort((a, b) => a.name.localeCompare(b.name));
+
+    console.log(chalk.cyan(`\n📁 Available Projects:\n`));
+    
+    if (projectInfos.length === 0) {
+      console.log(chalk.yellow('No projects found.'));
+      return;
+    }
+
+    projectInfos.forEach((project, index) => {
+      const number = chalk.gray(`${index + 1}.`);
+      const name = chalk.cyan(project.name);
+      const versions = chalk.yellow(`${project.versions.length} versions`);
+      
+      console.log(`${number} ${name} ${versions}`);
+      
+      // Show latest version
+      console.log(`    Latest: ${chalk.green(project.latest)}`);
+      console.log();
+    });
+
+    console.log(chalk.gray(`Total: ${projectInfos.length} projects`));
+    console.log(chalk.gray('Use "zeus project list <project-name>" to see specific versions.\n'));
+
+  } catch (error) {
+    console.error(chalk.red("Failed to fetch projects from GitHub."));
+    console.error(error);
+    throw error;
+  }
 }
 
 async function listProjectVersions(projectName: string): Promise<void> {
-  const projectDir = path.join(process.cwd(), 'projects', projectName);
+  console.log(chalk.cyan(`🔄 Fetching versions for ${projectName}...`));
+
+  const projectInfo = await getProjectInfo(projectName);
   
-  if (!await FileManager.exists(projectDir)) {
+  if (!projectInfo) {
     console.log(chalk.red(`❌ Project '${projectName}' not found.`));
     console.log(chalk.yellow('\nAvailable projects:'));
     await listAllProjects();
-    return;
-  }
-
-  const projectInfo = await getProjectInfo(projectName);
-  if (!projectInfo) {
-    console.log(chalk.red(`❌ Could not load project info for '${projectName}'.`));
     return;
   }
 
@@ -115,43 +140,29 @@ async function listProjectVersions(projectName: string): Promise<void> {
 
 async function getProjectInfo(projectName: string): Promise<ProjectInfo | null> {
   try {
-    const projectDir = path.join(process.cwd(), 'projects', projectName);
-    const fs = require('fs-extra');
-    const versionDirs = await fs.readdir(projectDir);
+    const tree = await GitHub.fetchTreeRecursive();
     
     const versions: Array<{version: string, fullName: string}> = [];
     let description = 'Project template';
     let latest = '';
     
-    for (const versionDir of versionDirs) {
-      const versionPath = path.join(projectDir, versionDir);
-      const stat = await fs.stat(versionPath);
-      
-      if (stat.isDirectory()) {
-        const version = VersionParser.extractVersionFromFolder(versionDir, projectName);
-        if (version && VersionParser.isValidVersion(version)) {
-          versions.push({
-            version,
-            fullName: `${projectName}-${version}`
-          });
-        }
+    const prefix = `projects/${projectName}/`;
+
+    for (const item of tree.tree) {
+        if (!item.path.startsWith(prefix)) continue;
         
-        // Load project info from latest version
-        if (!latest || VersionParser.isNewerVersion(latest, version || '')) {
-          latest = `${projectName}-${version}`;
-          
-          // Try to read package.json for more info
-          const packageJsonPath = path.join(versionPath, 'package.json');
-          if (await FileManager.exists(packageJsonPath)) {
-            try {
-              const packageJson = await FileManager.readJSON(packageJsonPath);
-              description = packageJson.description || description;
-            } catch (error) {
-              // Use defaults
+        const parts = item.path.split('/');
+        // projects/proj/verFolder
+        if (parts.length === 3 && item.type === 'tree') {
+            const verFolder = parts[2];
+            const version = VersionParser.extractVersionFromFolder(verFolder, projectName);
+            if (version && VersionParser.isValidVersion(version)) {
+              versions.push({
+                version,
+                fullName: verFolder
+              });
             }
-          }
         }
-      }
     }
 
     if (versions.length === 0) {
@@ -160,15 +171,15 @@ async function getProjectInfo(projectName: string): Promise<ProjectInfo | null> 
 
     // Sort versions (latest first)
     versions.sort((a, b) => VersionParser.compareVersions(b.version, a.version));
+    latest = versions[0].fullName;
     
     return {
       name: projectName,
       description,
       versions,
-      latest: versions[0].fullName
+      latest
     };
   } catch (error) {
-    console.error(`Error loading project info for ${projectName}:`, error);
     return null;
   }
 }
