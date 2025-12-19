@@ -80,7 +80,7 @@ zeus project uninstall matin       # Remove project
 
 ### 🔐 Project Upload Features (zeus project new)
 
-- **Password Protection**: Requires password (matin123) to upload new projects
+- **Password Protection**: Requires password  to upload new projects
 - **Smart Version Management**: Automatically detects and manages project versions
 - **Duplicate Detection**: Prevents uploading the same version twice
 - **Version Validation**: Validates semantic versioning format
