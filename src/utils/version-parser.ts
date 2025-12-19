@@ -30,11 +30,13 @@ export class VersionParser {
   }
 
   static compareVersions(v1: string, v2: string): number {
-    return semver.compare(v1, v2);
+    const sv1 = this.parseVersionForComparison(v1);
+    const sv2 = this.parseVersionForComparison(v2);
+    return semver.compare(sv1, sv2);
   }
 
   static sortVersions(versions: string[], ascending: boolean = false): string[] {
-    const sorted = versions.sort((a, b) => semver.compare(a, b));
+    const sorted = versions.sort((a, b) => this.compareVersions(a, b));
     return ascending ? sorted : sorted.reverse();
   }
 
@@ -43,16 +45,36 @@ export class VersionParser {
     if (semver.valid(version) !== null) {
       return true;
     }
-    // Accept simple version strings like "v1", "v2", etc.
-    return /^v\d+(\.\d+)*(\.\d+)?$/.test(version);
+    // Accept simple version strings like "v1", "v2", "v1.0", or plain numbers "1", "2", etc.
+    return /^v\d+(\.\d+)*$/.test(version) || /^\d+$/.test(version);
   }
 
   static isNewerVersion(current: string, candidate: string): boolean {
-    return semver.gt(candidate, current);
+    const sc = this.parseVersionForComparison(current);
+    const cc = this.parseVersionForComparison(candidate);
+    return semver.gt(cc, sc);
   }
 
   static isOlderVersion(current: string, candidate: string): boolean {
-    return semver.lt(candidate, current);
+    const sc = this.parseVersionForComparison(current);
+    const cc = this.parseVersionForComparison(candidate);
+    return semver.lt(cc, sc);
+  }
+
+  private static parseVersionForComparison(version: string): string {
+    // Convert version strings to semantic versions for comparison
+    if (version.startsWith('v')) {
+      // Remove 'v' prefix and convert dots to semantic version format
+      const parts = version.substring(1).split('.');
+      while (parts.length < 3) {
+        parts.push('0');
+      }
+      return parts.join('.');
+    } else if (/^\d+$/.test(version)) {
+      // Handle plain numbers like "1", "2", "3"
+      return `${version}.0.0`;
+    }
+    return version;
   }
 
   static formatVersionInfo(folderName: string, packageName: string): VersionInfo | null {

@@ -137,8 +137,8 @@ async function getProjectInfo(projectName: string): Promise<ProjectInfo | null> 
         }
         
         // Load project info from latest version
-        if (!latest || VersionParser.isNewerVersion(latest, version || '')) {
-          latest = `${projectName}-${version}`;
+        if (!latest || (version && VersionParser.isNewerVersion(latest, version))) {
+          latest = version || '';
           
           // Try to read package.json for more info
           const packageJsonPath = path.join(versionPath, 'package.json');
