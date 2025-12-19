@@ -163,7 +163,7 @@ async function handleProjectUpload(packageJson: PackageJson, projectPath: string
   await FileManager.copyDir(projectPath, versionDir);
   
   // Git operations
-  await performGitOperations(projectName, version, projectExists);
+  await performGitOperations(projectName, version, !projectExists);
 
   // Success message
   if (!projectExists) {
