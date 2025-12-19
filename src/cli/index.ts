@@ -15,6 +15,7 @@ import { rollbackCommand } from './commands/rollback';
 
 // Project commands
 import { projectListCommand } from './commands/project-list';
+import { project_newCommand } from './commands/project-new';
 import { project_installCommand } from './commands/project-install';
 import { project_searchCommand } from './commands/project-search';
 import { project_infoCommand } from './commands/project-info';
@@ -107,6 +108,12 @@ projectCommand
   .description('Show all available projects')
   .argument('[project-name]', 'Show versions for specific project')
   .action(projectListCommand);
+
+projectCommand
+  .command('new')
+  .description('Upload a new project or project version')
+  .option('--path <path>', 'Path to project directory')
+  .action(project_newCommand);
 
 projectCommand
   .command('install')
