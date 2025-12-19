@@ -51,6 +51,10 @@ zeus uninstall git                 # Remove package
 ### Project Management with Interactive Selection
 
 ```bash
+# Upload a new project (password-protected)
+zeus project new                   # Upload new project with smart version management
+zeus project new --path /path/to/project  # Upload from specific path
+
 # List all available projects
 zeus project list
 
@@ -73,6 +77,15 @@ zeus project update matin          # Interactive update with version selection
 zeus project rollback matin        # Interactive rollback
 zeus project uninstall matin       # Remove project
 ```
+
+### 🔐 Project Upload Features (zeus project new)
+
+- **Password Protection**: Requires password (matin123) to upload new projects
+- **Smart Version Management**: Automatically detects and manages project versions
+- **Duplicate Detection**: Prevents uploading the same version twice
+- **Version Validation**: Validates semantic versioning format
+- **Auto Git Commit**: Automatically commits new versions to git
+- **Full Structure Preservation**: Maintains complete project folder structure
 
 ## 📋 Available Packages (50+ Libraries)
 
