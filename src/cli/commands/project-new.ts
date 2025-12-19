@@ -114,7 +114,7 @@ async function readPackageJson(projectPath: string): Promise<PackageJson | null>
 async function handleProjectUpload(packageJson: PackageJson, projectPath: string): Promise<void> {
   const projectName = packageJson.name;
   const version = packageJson.version;
-  const versionedFolderName = `${projectName}-${version}`;
+  const versionedFolderName = `${projectName}-v${version}`;
   
   const projectsDir = path.join(process.cwd(), 'projects');
   const projectDir = path.join(projectsDir, projectName);
