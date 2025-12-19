@@ -39,7 +39,12 @@ export class VersionParser {
   }
 
   static isValidVersion(version: string): boolean {
-    return semver.valid(version) !== null;
+    // Accept semantic versions
+    if (semver.valid(version) !== null) {
+      return true;
+    }
+    // Accept simple version strings like "v1", "v2", etc.
+    return /^v\d+(\.\d+)*(\.\d+)?$/.test(version);
   }
 
   static isNewerVersion(current: string, candidate: string): boolean {
