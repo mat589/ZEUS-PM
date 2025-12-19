@@ -59,13 +59,15 @@ export async function project_installCommand(projectName: string, options: Proje
       installPath = customPath;
     }
 
-    // Validate path
-    const validation = PathValidator.validateInstallationPath(installPath!, projectName);
+    // Validate path and create directories automatically
+    const validation = await PathValidator.validateInstallationPath(installPath!);
     if (!validation.isValid) {
       console.log(chalk.red(`❌ Invalid installation path:`));
       validation.errors.forEach(error => console.log(`  • ${error}`));
       return;
     }
+
+    console.log(chalk.green(`✓ Installation directory ready: ${validation.normalizedPath}`));
 
     // Install the project
     await installProjectVersion(projectName, selectedVersion, validation.normalizedPath!);

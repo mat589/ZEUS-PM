@@ -1,4 +1,5 @@
 import * as path from 'path';
+import * as fs from 'fs-extra';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -12,32 +13,61 @@ export class PathValidator {
     let normalizedPath: string;
 
     try {
-      // Normalize the path
-      normalizedPath = path.normalize(inputPath);
+      // Trim whitespace from input
+      const trimmedPath = inputPath.trim();
       
       // Check if path is empty
-      if (!inputPath || inputPath.trim() === '') {
+      if (!trimmedPath) {
         errors.push('Path cannot be empty');
+        return { isValid: false, errors };
       }
 
-      // Check for invalid characters (basic check)
-      const invalidChars = /[<>:"/\\|?*]/;
-      if (invalidChars.test(inputPath)) {
-        errors.push('Path contains invalid characters');
+      // Normalize the path (handles both Windows and Unix paths)
+      normalizedPath = path.normalize(trimmedPath);
+      
+      // Check for truly invalid characters in path components
+      // Note: We need to check each path component individually
+      // Path separators (: for Windows drive, / and \ for directories) are valid
+      const pathParts = normalizedPath.split(path.sep);
+      
+      // For Windows, check if it starts with a drive letter (e.g., C:\)
+      const isWindowsPath = /^[a-zA-Z]:/.test(normalizedPath);
+      
+      // Check each path component for invalid characters
+      // Invalid chars for file/folder names: < > " | ? *
+      // Note: : is only valid as part of drive letter (C:), not in file names
+      for (let i = 0; i < pathParts.length; i++) {
+        const part = pathParts[i];
+        
+        // Skip empty parts and drive letters
+        if (!part || (i === 0 && isWindowsPath && /^[a-zA-Z]:$/.test(part))) {
+          continue;
+        }
+        
+        // Check for invalid characters in this path component
+        const invalidChars = /[<>"|?*]/;
+        // Colon is invalid except in drive letter (already handled above)
+        if (invalidChars.test(part) || (part.includes(':') && !(i === 0 && isWindowsPath))) {
+          errors.push(`Path component "${part}" contains invalid characters`);
+        }
       }
 
       // Check for reserved names on Windows
       const reservedNames = ['CON', 'PRN', 'AUX', 'NUL', 'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9', 'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'];
-      const pathParts = normalizedPath.split(path.sep);
-      const lastPart = pathParts[pathParts.length - 1];
       
-      if (lastPart && reservedNames.includes(lastPart.toUpperCase())) {
-        errors.push(`Path cannot use reserved name: ${lastPart}`);
+      for (const part of pathParts) {
+        if (part) {
+          // Remove extension if present
+          const nameWithoutExt = part.split('.')[0];
+          if (reservedNames.includes(nameWithoutExt.toUpperCase())) {
+            errors.push(`Path cannot use reserved name: ${part}`);
+          }
+        }
       }
 
-      // Check path length (basic check)
-      if (normalizedPath.length > 260) {
-        errors.push('Path is too long (exceeds 260 characters)');
+      // Check path length (Windows MAX_PATH is 260, but we'll be lenient)
+      if (normalizedPath.length > 500) {
+        errors.push('Path is too long (exceeds 500 characters)');
       }
 
     } catch (error) {
@@ -52,9 +82,25 @@ export class PathValidator {
     };
   }
 
-  static validateInstallationPath(basePath: string, packageName: string): ValidationResult {
-    const fullPath = path.join(basePath, packageName);
-    return this.validatePath(fullPath);
+  static async validateInstallationPath(basePath: string, packageName?: string): Promise<ValidationResult> {
+    // Validate the base path itself (don't append packageName for validation)
+    const validation = this.validatePath(basePath);
+    
+    if (!validation.isValid) {
+      return validation;
+    }
+
+    // Create the directory if it doesn't exist
+    try {
+      await fs.ensureDir(validation.normalizedPath!);
+    } catch (error) {
+      return {
+        isValid: false,
+        errors: [`Failed to create directory: ${error instanceof Error ? error.message : 'Unknown error'}`]
+      };
+    }
+
+    return validation;
   }
 
   static isWritableDirectory(dirPath: string): boolean {
